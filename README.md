@@ -58,6 +58,10 @@ Rust axum 單一服務（綁 `127.0.0.1:8914`，前端內嵌 binary；地圖 Lea
 
 ---
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/summary`、`/hotspots`、`/topics`、`/sources` 指令查詢與新 A1 事故訂閱推播。token 只走環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-road-safety)](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -111,6 +115,10 @@ Party rows are grouped into crashes by date+time+location. A1 topics measured: m
 ## Sources and license
 
 Source: National Police Agency, Ministry of the Interior, via data.gov.tw: [12818](https://data.gov.tw/dataset/12818), [57023](https://data.gov.tw/dataset/57023), [13139](https://data.gov.tw/dataset/13139), [12197](https://data.gov.tw/dataset/12197); used under the Open Government Data License v1 (OGDL v1) with attribution. Basemaps: (c) OpenStreetMap contributors; NLSC EMAP. TDX: MOTC Transport Data eXchange, bring your own key.
+
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: `/summary`, `/hotspots`, `/topics`, `/sources` queries plus new A1 crash subscription pushes. Token via environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
 
 ## AI Agent / Skill / MCP
 

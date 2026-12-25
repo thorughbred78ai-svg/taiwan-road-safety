@@ -1,0 +1,9 @@
+[package]
+name = "taiwan-road-safety-sdk-example"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+ureq = { version = "3", features = ["rustls"] }
+serde_json = "1"

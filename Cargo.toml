@@ -1,0 +1,26 @@
+[package]
+name = "taiwan-road-safety"
+version = "1.0.0"
+edition = "2021"
+description = "Taiwan road safety open platform: NPA A1/A2 crash map, hotspot clustering and risk ranking, topic analysis, statistics dashboard, CSV download and SDK examples (Rust axum)"
+license = "MIT"
+
+[features]
+default = ["mimalloc"]
+mimalloc = ["dep:mimalloc"]
+
+[dependencies]
+mimalloc = { version = "3", optional = true, default-features = false }
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3", features = ["rustls"] }
+flate2 = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

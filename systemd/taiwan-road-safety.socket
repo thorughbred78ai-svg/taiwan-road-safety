@@ -1,0 +1,8 @@
+[Unit]
+Description=Taiwan Road Safety Open Platform (Rust axum) socket
+
+[Socket]
+ListenStream=127.0.0.1:8914
+
+[Install]
+WantedBy=sockets.target

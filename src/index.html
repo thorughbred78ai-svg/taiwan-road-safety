@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣道安開放平台 Taiwan Road Safety Open Platform</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1c2733;--mut:#5b6b7a;--acc:#b91c1c;--acc2:#0f766e;--line:#dbe3ea}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#12212f;color:#fff;padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#b9c9d6;font-size:13px;max-width:900px}
+.lang button{background:#1e3648;color:#fff;border:1px solid #3a5a72;border-radius:6px;padding:6px 14px;cursor:pointer}
+.lang button.on{background:var(--acc);border-color:var(--acc)}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.controls{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.controls label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+select,input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:14px;background:#fff}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer;font-size:14px}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{font-size:28px;display:block}.kpi span{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px}.card h3{margin:14px 0 6px;font-size:14px}
+#map{height:520px;border-radius:8px;z-index:0}
+.note{color:var(--mut);font-size:12.5px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+.scroll{overflow:auto;max-height:420px}
+canvas.chart{width:100%;height:220px}
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.topic{border:1px solid var(--line);border-radius:10px;padding:12px}
+.topic b.big{font-size:24px}
+pre{background:#0f1c28;color:#d7e6f2;border-radius:8px;padding:12px;overflow:auto;font-size:12.5px;line-height:1.55}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+.tabs button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+#status{font-size:13px;color:var(--mut)}
+.err{color:var(--acc)}
+footer{color:var(--mut);font-size:12.5px;line-height:1.7;padding:10px 22px 30px;max-width:1280px;margin:0 auto}
+a{color:#0b5cad}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-i="title">台灣道安開放平台</h1>
+    <p data-i="subtitle">警政署 A1／A2／歷史交通事故開放資料：事故地圖、肇事熱點聚類與風險排名、專題分析與統計儀表板。非官方平台，與任何機關無隸屬關係。</p>
+  </div>
+  <div class="lang">
+    <button id="lang-zh" class="on" onclick="setLang('zh')">繁體中文</button>
+    <button id="lang-en" onclick="setLang('en')">English</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <label><span data-i="dataset">資料集</span><select id="key"></select></label>
+    <label><span data-i="county">縣市</span><select id="county"><option value="" data-i="all">全部</option></select></label>
+    <label><span data-i="vehicle">車種（當事者）</span><select id="vehicle"><option value="" data-i="all">全部</option></select></label>
+    <label><span data-i="topic">專題篩選</span><select id="topic">
+      <option value="all" data-i="topic_all">全部事故</option>
+      <option value="moto" data-i="topic_moto">機車事故</option>
+      <option value="drunk" data-i="topic_drunk">酒駕肇因</option>
+      <option value="pedestrian" data-i="topic_ped">行人涉入</option>
+      <option value="school" data-i="topic_school">校園周邊（地點關鍵字）</option>
+    </select></label>
+    <label><span data-i="month">月份</span><select id="month"><option value="0" data-i="all">全部</option></select></label>
+    <label><span data-i="grid">熱點網格</span><select id="grid">
+      <option value="0.005" data-i="grid500">約 500 公尺</option>
+      <option value="0.01" data-i="grid1k">約 1 公里</option>
+    </select></label>
+    <button class="act" onclick="load()" data-i="apply">套用查詢</button>
+    <button class="ghost" onclick="load(true)" data-i="refresh">重新抓取來源</button>
+    <button class="ghost" onclick="downloadCsv()" data-i="download">下載 CSV（去識別）</button>
+    <span id="status"></span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><b id="k-acc">–</b><span data-i="k_acc">事故件數（篩選後）</span></div>
+    <div class="kpi"><b id="k-death">–</b><span data-i="k_death">死亡人數</span></div>
+    <div class="kpi"><b id="k-inj">–</b><span data-i="k_inj">受傷人數</span></div>
+    <div class="kpi"><b id="k-total">–</b><span data-i="k_total">資料集總件數</span></div>
+    <div class="kpi"><b id="k-rows">–</b><span data-i="k_rows">來源列數（當事者列／事故列）</span></div>
+  </div>
+  <p class="note" id="ds-meta"></p>
+
+  <div class="card">
+    <h2 data-i="map_title">事故地圖（Leaflet；底圖 OpenStreetMap／國土測繪中心 NLSC）</h2>
+    <div id="map"></div>
+    <p class="note" id="map-note"></p>
+    <label class="note"><input type="checkbox" id="show-hot" checked onchange="drawHotspots()"> <span data-i="show_hot">顯示熱點圈（風險分數）</span></label>
+  </div>
+
+  <div class="card">
+    <h2 data-i="hot_title">肇事熱點聚類與風險排名</h2>
+    <p class="note" data-i="hot_note">網格聚類：風險分數 = 死亡×10 + 受傷×2 + 件數。分數為相對排序工具，非官方風險認定；件數受曝光量（車流量）影響，未做流量校正。</p>
+    <div class="scroll"><table id="hot-table"></table></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="topics_title">專題分析</h2>
+    <div class="topic-grid" id="topics"></div>
+    <p class="note" data-i="topics_note">限制：酒駕以「主要肇因含酒醉（後）駕駛」判定，歷史資料無肇因欄位故為 0；行人以當事者車種「人」判定；校園周邊僅以發生地點文字含學校／國小／國中／高中／大學／學區等關鍵字判定，資料無學校座標與距離欄位，非實際校園半徑範圍，僅供初步篩選。</p>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h2 data-i="c_county">縣市統計</h2><canvas class="chart" id="ch-county"></canvas></div>
+    <div class="card"><h2 data-i="c_hour">時段統計（24 小時）</h2><canvas class="chart" id="ch-hour"></canvas></div>
+    <div class="card"><h2 data-i="c_vehicle">車種統計（當事者）</h2><canvas class="chart" id="ch-vehicle"></canvas></div>
+    <div class="card"><h2 data-i="c_cause">主要肇因 Top 15</h2><canvas class="chart" id="ch-cause"></canvas></div>
+    <div class="card"><h2 data-i="c_month">月份統計</h2><canvas class="chart" id="ch-month"></canvas></div>
+    <div class="card"><h2 data-i="c_weekday">星期統計</h2><canvas class="chart" id="ch-weekday"></canvas></div>
+    <div class="card"><h2 data-i="c_age">當事者年齡層（彙總，確切年齡已捨棄）</h2><canvas class="chart" id="ch-age"></canvas></div>
+    <div class="card"><h2 data-i="c_weather">天候／光線／道路類別</h2><div id="misc-stats" class="note"></div></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="table_title">事故清單（最近 200 件）</h2>
+    <div class="scroll"><table id="acc-table"></table></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="tdx_title">TDX 運輸資料（需自備金鑰，不落地）</h2>
+    <p class="note" data-i="tdx_note">TDX 需申請 Client Id／Secret。本平台不代管金鑰：請自行填入，瀏覽器直接向 TDX 換取 token 並查詢，金鑰不送往本伺服器、不儲存（關閉分頁即消失）。範例查詢：國道即時路況事件（Highway Live Traffic）。</p>
+    <div class="controls" style="border:0;padding:0">
+      <label>Client Id<input id="tdx-id" autocomplete="off" size="28"></label>
+      <label>Client Secret<input id="tdx-secret" type="password" autocomplete="off" size="28"></label>
+      <button class="act" onclick="tdxQuery()" data-i="tdx_query">查詢 TDX 範例</button>
+      <span id="tdx-status" class="note"></span>
+    </div>
+    <pre id="tdx-out" style="display:none"></pre>
+    <p class="note"><a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">TDX</a></p>
+  </div>
+
+  <div class="card">
+    <h2 data-i="sdk_title">SDK 範例（Python／JavaScript／Rust）</h2>
+    <p class="note" data-i="sdk_note">本平台 API：GET /api/sources、GET /api/view?key=a1|a2-01..a2-12|hist-110-a1（可加 county、vehicle、topic、month、grid）、GET /api/export.csv。警政署來源免金鑰，範例同時示範直連來源與經本平台查詢。完整檔案見 repo examples/。</p>
+    <div class="tabs">
+      <button class="on" onclick="sdkTab('py',this)">Python</button>
+      <button onclick="sdkTab('js',this)">JavaScript</button>
+      <button onclick="sdkTab('rs',this)">Rust</button>
+    </div>
+    <pre id="sdk-py"></pre><pre id="sdk-js" style="display:none"></pre><pre id="sdk-rs" style="display:none"></pre>
+  </div>
+
+  <div class="card">
+    <h2 data-i="src_title">資料來源、授權與限制</h2>
+    <div id="sources" class="note"></div>
+  </div>
+</main>
+<footer>
+  <span data-i="footer">創作者：HHHuang。授權：MIT。非官方平台，與內政部警政署及任何機關無隸屬關係；統計結果應經專業判斷後使用，不得作為行政處分或歸責認定之唯一依據。資料來源：內政部警政署，經政府資料開放平臺（data.gov.tw）取得，依政府資料開放授權條款第 1 版使用並註明來源。當事者性別與確切年齡於解析時即捨棄，不公開。</span>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const I18N = {
+zh:{title:"台灣道安開放平台",subtitle:"警政署 A1／A2／歷史交通事故開放資料：事故地圖、肇事熱點聚類與風險排名、專題分析與統計儀表板。非官方平台，與任何機關無隸屬關係。",
+dataset:"資料集",county:"縣市",vehicle:"車種（當事者）",topic:"專題篩選",month:"月份",grid:"熱點網格",all:"全部",
+topic_all:"全部事故",topic_moto:"機車事故",topic_drunk:"酒駕肇因",topic_ped:"行人涉入",topic_school:"校園周邊（地點關鍵字）",
+grid500:"約 500 公尺",grid1k:"約 1 公里",apply:"套用查詢",refresh:"重新抓取來源",download:"下載 CSV（去識別）",
+k_acc:"事故件數（篩選後）",k_death:"死亡人數",k_inj:"受傷人數",k_total:"資料集總件數",k_rows:"來源列數（當事者列／事故列）",
+map_title:"事故地圖（Leaflet；底圖 OpenStreetMap／國土測繪中心 NLSC）",show_hot:"顯示熱點圈（風險分數）",
+hot_title:"肇事熱點聚類與風險排名",hot_note:"網格聚類：風險分數 = 死亡×10 + 受傷×2 + 件數。分數為相對排序工具，非官方風險認定；件數受曝光量（車流量）影響，未做流量校正。",
+topics_title:"專題分析",topics_note:"限制：酒駕以「主要肇因含酒醉（後）駕駛」判定，歷史資料無肇因欄位故為 0；行人以當事者車種「人」判定；校園周邊僅以發生地點文字含學校／國小／國中／高中／大學／學區等關鍵字判定，資料無學校座標與距離欄位，非實際校園半徑範圍，僅供初步篩選。",
+c_county:"縣市統計",c_hour:"時段統計（24 小時）",c_vehicle:"車種統計（當事者）",c_cause:"主要肇因 Top 15",c_month:"月份統計",c_weekday:"星期統計",
+c_age:"當事者年齡層（彙總，確切年齡已捨棄）",c_weather:"天候／光線／道路類別／事故型態",
+table_title:"事故清單（最近 200 件）",tdx_title:"TDX 運輸資料（需自備金鑰，不落地）",
+tdx_note:"TDX 需申請 Client Id／Secret。本平台不代管金鑰：請自行填入，瀏覽器直接向 TDX 換取 token 並查詢，金鑰不送往本伺服器、不儲存（關閉分頁即消失）。範例查詢：國道即時路況事件（Highway Live Traffic）。",
+tdx_query:"查詢 TDX 範例",sdk_title:"SDK 範例（Python／JavaScript／Rust）",
+sdk_note:"本平台 API：GET /api/sources、GET /api/view?key=a1|a2-01..a2-12|hist-110-a1（可加 county、vehicle、topic、month、grid）、GET /api/export.csv。警政署來源免金鑰，範例同時示範直連來源與經本平台查詢。完整檔案見 repo examples/。",
+src_title:"資料來源、授權與限制",
+footer:"創作者：HHHuang。授權：MIT。非官方平台，與內政部警政署及任何機關無隸屬關係；統計結果應經專業判斷後使用，不得作為行政處分或歸責認定之唯一依據。資料來源：內政部警政署，經政府資料開放平臺（data.gov.tw）取得，依政府資料開放授權條款第 1 版使用並註明來源。當事者性別與確切年齡於解析時即捨棄，不公開。",
+loading:"載入中（首次抓取來源可能需數十秒）…",loaded:"已載入",failed:"載入失敗",
+rank:"排名",risk:"風險分數",accidents:"件數",deaths:"死亡",injured:"受傷",share:"占比",top_county:"主要縣市",top_cause:"主要肇因",
+date:"日期",time:"時間",location:"發生地點",cause:"主要肇因",vehicles:"車種",weather:"天候",light:"光線",road:"道路類別",speed:"速限",type:"事故型態",
+map_shown:"地圖顯示",map_of:"件（依死傷嚴重度優先，上限 3000）",fetched:"抓取時間",fields:"欄位數",source:"來源",
+age_labels:["不明","未滿18","18-24","25-44","45-64","65以上"],weekday_labels:["週日","週一","週二","週三","週四","週五","週六"],
+no_cause:"此資料集無肇因／天候等欄位（歷史 6 欄格式），相關統計為空，不假造。",no_data:"無資料",
+tdx_need:"請先填入 Client Id 與 Secret（自備金鑰，不落地）",tdx_loading:"向 TDX 換取 token 並查詢中…",tdx_fail:"TDX 查詢失敗",
+key_req:"需金鑰",key_free:"免金鑰",license:"授權",privacy:"個資處理"},
+en:{title:"Taiwan Road Safety Open Platform",subtitle:"National Police Agency A1 / A2 / historical crash open data: crash map, hotspot clustering and risk ranking, topic analysis and statistics dashboard. Unofficial platform, not affiliated with any agency.",
+dataset:"Dataset",county:"County / City",vehicle:"Vehicle (party)",topic:"Topic filter",month:"Month",grid:"Hotspot grid",all:"All",
+topic_all:"All crashes",topic_moto:"Motorcycle crashes",topic_drunk:"Drunk-driving cause",topic_ped:"Pedestrian involved",topic_school:"Near schools (location keywords)",
+grid500:"~500 m",grid1k:"~1 km",apply:"Apply",refresh:"Refetch source",download:"Download CSV (de-identified)",
+k_acc:"Crashes (filtered)",k_death:"Deaths",k_inj:"Injured",k_total:"Dataset total crashes",k_rows:"Source rows (party / accident rows)",
+map_title:"Crash map (Leaflet; basemaps OpenStreetMap / NLSC)",show_hot:"Show hotspot circles (risk score)",
+hot_title:"Crash hotspot clustering and risk ranking",hot_note:"Grid clustering: risk score = deaths x10 + injured x2 + crashes. The score is a relative ranking tool, not an official risk designation; counts reflect exposure (traffic volume) and are not volume-adjusted.",
+topics_title:"Topic analysis",topics_note:"Limits: drunk driving is judged by primary cause containing drunk driving; historical data has no cause field, so it is 0 there. Pedestrian means a party whose vehicle category is person. Near schools is only a location-text keyword match (school / elementary / junior high / senior high / university / school zone); the data has no school coordinates or distance field, so it is not a true campus-radius result, only a preliminary screen.",
+c_county:"By county / city",c_hour:"By hour (24h)",c_vehicle:"By vehicle (parties)",c_cause:"Top 15 primary causes",c_month:"By month",c_weekday:"By weekday",
+c_age:"Party age bands (aggregate; exact age discarded)",c_weather:"Weather / light / road class / crash type",
+table_title:"Crash list (latest 200)",tdx_title:"TDX transport data (bring your own key, never stored)",
+tdx_note:"TDX requires a Client Id / Secret. This platform does not hold keys: enter your own and the browser exchanges a token with TDX directly; keys are never sent to this server or stored (gone when the tab closes). Example query: Highway Live Traffic events.",
+tdx_query:"Query TDX example",sdk_title:"SDK examples (Python / JavaScript / Rust)",
+sdk_note:"Platform API: GET /api/sources, GET /api/view?key=a1|a2-01..a2-12|hist-110-a1 (optional county, vehicle, topic, month, grid), GET /api/export.csv. NPA sources need no key; examples show both direct-source and via-platform queries. Full files are in the repo examples/ folder.",
+src_title:"Data sources, license and limits",
+footer:"Creator: HHHuang. License: MIT. Unofficial platform, not affiliated with the National Police Agency or any agency; use statistics with professional judgment, never as the sole basis for administrative action or liability. Source: National Police Agency, Ministry of the Interior, via data.gov.tw, used under the Open Government Data License v1 with attribution. Party sex and exact age are discarded at parse time and never published.",
+loading:"Loading (first source fetch may take tens of seconds)...",loaded:"Loaded",failed:"Load failed",
+rank:"Rank",risk:"Risk score",accidents:"Crashes",deaths:"Deaths",injured:"Injured",share:"Share",top_county:"Top county",top_cause:"Top cause",
+date:"Date",time:"Time",location:"Location (zh-TW address)",cause:"Primary cause",vehicles:"Vehicles",weather:"Weather",light:"Light",road:"Road class",speed:"Speed limit",type:"Crash type",
+map_shown:"Map shows",map_of:"crashes (severity first, cap 3000)",fetched:"Fetched at",fields:"Fields",source:"Source",
+age_labels:["Unknown","Under 18","18-24","25-44","45-64","65+"],weekday_labels:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+no_cause:"This dataset has no cause/weather fields (historical 6-field format); related statistics are empty, not fabricated.",no_data:"No data",
+tdx_need:"Enter your Client Id and Secret first (your own key, never stored)",tdx_loading:"Exchanging token with TDX and querying...",tdx_fail:"TDX query failed",
+key_req:"Key required",key_free:"No key",license:"License",privacy:"Privacy"}};
+
+// Category translations (data values). Unknown values fall back to a generic
+// label in English mode so no untranslated category text leaks into the UI.
+const CAT_EN = {
+"臺北市":"Taipei","新北市":"New Taipei","桃園市":"Taoyuan","臺中市":"Taichung","臺南市":"Tainan","高雄市":"Kaohsiung",
+"基隆市":"Keelung","新竹市":"Hsinchu City","嘉義市":"Chiayi City","新竹縣":"Hsinchu County","苗栗縣":"Miaoli",
+"彰化縣":"Changhua","南投縣":"Nantou","雲林縣":"Yunlin","嘉義縣":"Chiayi County","屏東縣":"Pingtung",
+"宜蘭縣":"Yilan","花蓮縣":"Hualien","臺東縣":"Taitung","澎湖縣":"Penghu","金門縣":"Kinmen","連江縣":"Lienchiang",
+"其他/不明":"Other/unknown",
+"機車":"Motorcycle","小客車(含客、貨兩用)":"Passenger car","小客車":"Passenger car","人":"Person","小貨車":"Light truck",
+"小貨車(含客、貨兩用)":"Light truck","慢車":"Slow vehicle","大貨車":"Heavy truck","曳引車":"Tractor","大客車":"Bus/coach",
+"半聯結車":"Semi-trailer","其他車":"Other vehicle","全聯結車":"Full trailer","特種車":"Special vehicle",
+"晴":"Clear","雨":"Rain","陰":"Overcast","霧或煙":"Fog/smoke","風":"Wind","雪":"Snow",
+"有照明且開啟":"Lit, lights on","有照明未開啟或故障":"Lit, lights off/faulty","無照明":"Unlit",
+"市區道路":"Urban road","村里道路":"Village road","省道":"Provincial highway","國道":"Freeway","縣道":"County road",
+"鄉道":"Township road","其他":"Other","快速(公)道":"Expressway",
+"車與車":"Vehicle-vehicle","車輛本身":"Single vehicle","人與車":"Person-vehicle","平交道事故":"Level crossing",
+"側撞":"Side impact","追撞":"Rear-end","路口交岔撞":"Intersection crossing","同向擦撞":"Same-direction sideswipe",
+"穿越道路中":"Crossing road","撞護欄(樁)":"Hit guardrail","撞電桿":"Hit utility pole","衝出路外":"Ran off road",
+"路上翻車、摔倒":"Rollover/fall","對撞":"Head-on","撞交通島":"Hit traffic island","撞路樹":"Hit roadside tree",
+"撞號誌、標誌桿":"Hit signal/sign pole","同向通行中":"Same-direction travel","對向擦撞":"Opposite sideswipe",
+"對向通行中":"Opposite travel","撞橋樑(橋墩)":"Hit bridge/pier","佇立路邊(外)":"Standing roadside",
+"撞建築物":"Hit building","在路上嬉戲":"Playing on road","倒車撞":"Reversing impact","撞非固定設施":"Hit non-fixed facility",
+"撞動物":"Hit animal","衝進路中":"Darted into road","撞工程施工":"Hit roadworks","正越過平交道中":"Crossing level crossing",
+"在平交道內無法行動":"Stuck on level crossing","衝過(或撞壞)遮斷器":"Broke crossing barrier",
+"恍神、緊張、心不在焉分心駕駛":"Distracted driving","其他不當駕車行為":"Other improper driving",
+"酒醉(後)駕駛":"Drunk driving","吸食違禁物駕駛":"Driving under drugs",
+"有號誌路口，轉彎車未讓直行車先行":"Signalised junction: turning vehicle failed to yield",
+"闖紅燈直行":"Ran red light (straight)","車輛或機械操作不當(慎)":"Improper vehicle/machine operation",
+"無號誌路口，支線道未讓幹線道先行":"Unsignalised junction: minor road failed to yield",
+"未保持行車安全距離":"Failed to keep safe distance","逆向行駛":"Wrong-way driving",
+"左轉彎未依規定":"Improper left turn","未依規定減速":"Failed to slow down as required",
+"車輛未依規定暫停讓行人先行":"Failed to stop for pedestrian","未保持行車安全間隔":"Failed to keep safe lateral gap",
+"未依標誌或標線穿越道路":"Crossed road against signs/markings","超速駕駛":"Speeding",
+"無號誌路口，左方車未讓右方車先行":"Unsignalised junction: left vehicle failed to yield to right",
+"變換車道不當":"Improper lane change","違反閃光號誌":"Violated flashing signal",
+"其他未依規定讓車":"Other failure to yield","違反其他標誌(線)禁制":"Violated other sign/marking prohibition",
+"相關跡證不足且無具體影像紀錄，當事人各執一詞，經分析後無法釐清肇事原因":"Insufficient evidence, cause undetermined",
+"患病或服用藥物(疲勞)駕駛":"Illness/medication (fatigue) driving","尚未發現肇事因素":"No cause factor found yet",
+"起步時未注意安全":"Unsafe start","無號誌路口，轉彎車未讓直行車先行":"Unsignalised junction: turning vehicle failed to yield",
+"右轉彎未依規定":"Improper right turn","迴轉未依規定":"Improper U-turn",
+"打瞌睡或疲勞駕駛(包括連續駕車8小時)":"Drowsy/fatigue driving","違規超車":"Illegal overtaking",
+"未依號誌或手勢指揮(示)穿越道路":"Crossed against signal/direction","穿越道路未注意左右來車":"Crossed without checking traffic",
+"車輪脫落或輪胎爆裂":"Wheel detachment / tyre blowout","違反二段式左(右)轉標誌(線)":"Violated two-stage turn sign",
+"違反其他號誌":"Violated other signal","在道路上嬉戲或奔走不定":"Playing/running on road",
+"闖紅燈左轉(或迴轉)":"Ran red light turning","方向不定(不包括危險駕車)":"Erratic direction",
+"倒車未依規定":"Improper reversing","其他引起事故之疏失或行為":"Other negligence/behaviour",
+"違反禁止超車標誌(線)":"Violated no-overtaking sign","違規(臨時)停車":"Illegal parking/stopping",
+"觀看其他事故、活動、道路環境或車外資訊分心駕駛":"Distracted by outside events/information",
+"飲食、抽(點)菸、拿(撿)物品分心駕駛":"Distracted by eating/smoking/reaching",
+"違反禁止左轉、右轉標誌":"Violated no-turn sign","車輛未停妥滑動致生事故":"Vehicle rolled after stopping",
+"乘客、車上動(生)物干擾分心駕駛":"Distracted by passenger/animal",
+"無號誌路口，少線道未讓多線道先行":"Unsignalised junction: fewer-lane road failed to yield",
+"車輛零件脫落":"Vehicle part detachment","閃避不當(慎)":"Improper evasive action",
+"因光線、視線遮蔽致生事故":"Visibility obstruction","未靠右行駛":"Failed to keep right",
+"裝載未盡安全措施":"Unsafe load securing","開啟或關閉車門不當":"Improper door opening/closing",
+"違反遵行方向標誌(線)":"Violated mandatory direction sign","使用手持行動電話":"Handheld phone use",
+"使用車輛自動駕駛或先進駕駛輔助系統設備(裝置)不符規定":"Improper ADAS/autopilot use",
+"違反禁止迴轉或迴車標誌":"Violated no-U-turn sign","違反禁止變換車道標線":"Violated no-lane-change marking",
+"車輛附屬機具或車門未盡安全措施":"Unsafe vehicle equipment/door","其他裝載不當":"Other improper loading",
+"爭(搶)道行駛":"Fighting for lane","煞車失靈或故障":"Brake failure","多車道迴轉，未先駛入內側車道":"Multi-lane U-turn error",
+"危險駕駛":"Dangerous driving","未依規定行走地下道、天橋穿越道路":"Failed to use underpass/footbridge",
+"停車操作時未注意安全":"Unsafe parking manoeuvre","未依規定使用燈光":"Improper light use",
+"違反禁止進入標誌":"Violated no-entry sign","橫越道路不慎":"Careless road crossing",
+"搶(闖)越平交道":"Forced level crossing"};
+
+let lang = localStorage.getItem("rs-lang") || "zh";
+let viewData = null, sourcesData = null, map = null, pointLayer = null, hotLayer = null;
+const $ = id => document.getElementById(id);
+const t = k => (I18N[lang][k] ?? k);
+const cat = s => lang === "zh" ? (s || "") : (CAT_EN[s] || (s ? "Other category" : ""));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const DATASETS = [
+  ["a1","即時 A1（115年）","Real-time A1 (ROC 115)"],
+  ...Array.from({length:12},(_,i)=>[`a2-${String(i+1).padStart(2,"0")}`,`即時 A2（115年${i+1}月）`,`Real-time A2 (ROC 115 month ${i+1})`]),
+];
+let histDatasets = [];
+
+function fillSelects(){
+  const cur = $("key").value || "a1";
+  $("key").innerHTML = [...DATASETS, ...histDatasets].map(([k,zh,en]) =>
+    `<option value="${k}">${lang==="zh"?zh:en}</option>`).join("");
+  $("key").value = [...DATASETS,...histDatasets].some(d=>d[0]===cur) ? cur : "a1";
+  const counties = ["臺北市","新北市","桃園市","臺中市","臺南市","高雄市","基隆市","新竹市","嘉義市","新竹縣","苗栗縣","彰化縣","南投縣","雲林縣","嘉義縣","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"];
+  const cc = $("county").value;
+  $("county").innerHTML = `<option value="">${t("all")}</option>` + counties.map(c=>`<option value="${c}">${cat(c)}</option>`).join("");
+  $("county").value = cc;
+  const vehicles = ["機車","小客車(含客、貨兩用)","人","小貨車","慢車","大貨車","曳引車","大客車","半聯結車","其他車","全聯結車","特種車"];
+  const vv = $("vehicle").value;
+  $("vehicle").innerHTML = `<option value="">${t("all")}</option>` + vehicles.map(v=>`<option value="${v}">${cat(v)}</option>`).join("");
+  $("vehicle").value = vv;
+  const mm = $("month").value || "0";
+  $("month").innerHTML = `<option value="0">${t("all")}</option>` + Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+  $("month").value = mm;
+}
+
+function setLang(l){
+  lang = l; localStorage.setItem("rs-lang", l);
+  document.documentElement.lang = l === "zh" ? "zh-Hant" : "en";
+  $("lang-zh").classList.toggle("on", l==="zh");
+  $("lang-en").classList.toggle("on", l==="en");
+  document.querySelectorAll("[data-i]").forEach(el => { el.textContent = t(el.dataset.i); });
+  fillSelects();
+  if (viewData) { $("status").textContent = t("loaded"); render(); }
+  if (sourcesData) renderSources();
+}
+
+function params(){
+  const p = new URLSearchParams({key: $("key").value, grid: $("grid").value, topic: $("topic").value});
+  if ($("county").value) p.set("county", $("county").value);
+  if ($("vehicle").value) p.set("vehicle", $("vehicle").value);
+  if ($("month").value !== "0") p.set("month", $("month").value);
+  return p;
+}
+
+async function load(refresh){
+  $("status").textContent = t("loading"); $("status").className = "";
+  try{
+    const p = params(); if (refresh) p.set("refresh","1");
+    const r = await fetch("/api/view?" + p);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    viewData = d;
+    $("status").textContent = t("loaded");
+    render();
+  }catch(e){
+    $("status").textContent = t("failed") + ": " + e.message;
+    $("status").className = "err";
+  }
+}
+
+function downloadCsv(){ window.location = "/api/export.csv?" + params(); }
+
+function initMap(){
+  if (map) return;
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {attribution:"&copy; OpenStreetMap contributors", maxZoom:19});
+  const nlsc = L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}",
+    {attribution:"NLSC (National Land Surveying and Mapping Center)", maxZoom:19});
+  map = L.map("map", {layers:[osm]}).setView([23.8, 120.95], 8);
+  L.control.layers({"OpenStreetMap":osm, "NLSC EMAP":nlsc}).addTo(map);
+  pointLayer = L.layerGroup().addTo(map);
+  hotLayer = L.layerGroup().addTo(map);
+}
+
+function drawMap(){
+  initMap();
+  pointLayer.clearLayers();
+  for (const p of viewData.map_points){
+    const color = p.deaths > 0 ? "#b91c1c" : "#d97706";
+    L.circleMarker([p.lat, p.lon], {radius: p.deaths>0?4:3, color, weight:1, fillOpacity:.5})
+      .bindPopup(`<b>${esc(p.date)} ${esc(p.time)}</b><br><span class="loc">${esc(p.location)}</span><br>` +
+        `${t("deaths")}: ${p.deaths} / ${t("injured")}: ${p.injured}` +
+        (p.cause ? `<br>${t("cause")}: ${esc(cat(p.cause))}` : "") +
+        `<br>${t("vehicles")}: ${esc(p.vehicles.map(cat).join(", "))}`)
+      .addTo(pointLayer);
+  }
+  $("map-note").textContent = `${t("map_shown")} ${viewData.summary.map_shown} / ${viewData.summary.accidents} ${t("map_of")}`;
+  drawHotspots();
+}
+
+function drawHotspots(){
+  if (!map || !viewData) return;
+  hotLayer.clearLayers();
+  if (!$("show-hot").checked) return;
+  const maxRisk = Math.max(1, ...viewData.hotspots.map(h=>h.risk));
+  for (const h of viewData.hotspots.slice(0,20)){
+    L.circle([h.lat,h.lon], {radius: 150 + 550*(h.risk/maxRisk), color:"#7c3aed", weight:1.5, fillOpacity:.12})
+      .bindPopup(`<b>${t("risk")}: ${h.risk}</b><br>${t("accidents")}: ${h.accidents} / ${t("deaths")}: ${h.deaths} / ${t("injured")}: ${h.injured}<br><span class="loc">${esc(h.location)}</span>`)
+      .addTo(hotLayer);
+  }
+}
+
+function barChart(id, labels, values, color){
+  const cv = $(id), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 560, H = 220;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  if (!values.length || Math.max(...values) === 0){
+    ctx.fillStyle = "#5b6b7a"; ctx.font = "13px sans-serif"; ctx.fillText(t("no_data"), 10, 24); return;
+  }
+  const max = Math.max(...values), padL = 8, padB = 46, padT = 18;
+  const bw = (W - padL*2) / values.length;
+  ctx.font = "10.5px sans-serif";
+  values.forEach((v,i)=>{
+    const h = (H-padB-padT) * v/max, x = padL + i*bw, y = H-padB-h;
+    ctx.fillStyle = color || "#b91c1c";
+    ctx.fillRect(x+1.5, y, Math.max(2,bw-3), h);
+    ctx.fillStyle = "#1c2733"; ctx.textAlign = "center";
+    ctx.fillText(String(v), x+bw/2, y-3);
+    ctx.save(); ctx.translate(x+bw/2, H-padB+6); ctx.rotate(-0.6);
+    ctx.textAlign = "right"; ctx.fillStyle = "#5b6b7a";
+    const lab = String(labels[i]); ctx.fillText(lab.length>14?lab.slice(0,14)+"…":lab, 0, 0);
+    ctx.restore();
+  });
+}
+
+function namedChart(id, arr, color){
+  barChart(id, arr.map(x=>cat(x.name)), arr.map(x=>x.count), color);
+}
+
+function render(){
+  const d = viewData;
+  $("k-acc").textContent = d.summary.accidents.toLocaleString();
+  $("k-death").textContent = d.summary.deaths.toLocaleString();
+  $("k-inj").textContent = d.summary.injured.toLocaleString();
+  $("k-total").textContent = d.dataset.total_accidents.toLocaleString();
+  $("k-rows").textContent = d.dataset.party_rows.toLocaleString();
+  $("ds-meta").innerHTML =
+    `<b>${esc(lang==="zh"?d.dataset.label_zh:d.dataset.label_en)}</b> · ${t("fields")}: ${d.dataset.fields} · ` +
+    `${t("fetched")}: ${esc(d.dataset.fetched_at)} · ${t("source")}: <a href="${esc(d.dataset.source_url)}" target="_blank" rel="noopener">data.gov.tw</a>` +
+    (d.dataset.has_cause ? "" : `<br>${t("no_cause")}`);
+  drawMap();
+  // hotspots table
+  $("hot-table").innerHTML =
+    `<tr><th>${t("rank")}</th><th>${t("risk")}</th><th>${t("accidents")}</th><th>${t("deaths")}</th><th>${t("injured")}</th><th>${t("county")}</th><th>${t("location")}</th></tr>` +
+    d.hotspots.map((h,i)=>`<tr><td>${i+1}</td><td><b>${h.risk}</b></td><td>${h.accidents}</td><td>${h.deaths}</td><td>${h.injured}</td><td>${esc(cat(h.county))}</td><td class="loc">${esc(h.location)}</td></tr>`).join("");
+  // topics
+  const topicDefs = [["moto","topic_moto"],["drunk","topic_drunk"],["pedestrian","topic_ped"],["school","topic_school"]];
+  $("topics").innerHTML = topicDefs.map(([k,label])=>{
+    const s = d.topics[k];
+    const topC = s.by_county[0] ? `${cat(s.by_county[0].name)} (${s.by_county[0].count})` : "-";
+    const topCause = s.by_cause[0] ? `${cat(s.by_cause[0].name)} (${s.by_cause[0].count})` : "-";
+    const peakHour = s.by_hour.indexOf(Math.max(...s.by_hour));
+    return `<div class="topic"><h3>${t(label)}</h3><b class="big">${s.accidents.toLocaleString()}</b> ${t("accidents")} · ${t("share")} ${s.share_pct}%<br>` +
+      `${t("deaths")}: ${s.deaths} · ${t("injured")}: ${s.injured}<br>` +
+      `${t("top_county")}: ${esc(topC)}<br>${t("top_cause")}: ${esc(topCause)}<br>` +
+      `${t("c_hour")}: ${peakHour}:00</div>`;
+  }).join("");
+  // charts
+  namedChart("ch-county", d.stats.by_county, "#0f766e");
+  barChart("ch-hour", d.stats.by_hour.map((_,i)=>i+":00"), d.stats.by_hour, "#b91c1c");
+  namedChart("ch-vehicle", d.stats.by_vehicle, "#1d4ed8");
+  namedChart("ch-cause", d.stats.by_cause, "#7c3aed");
+  barChart("ch-month", d.stats.by_month.map((_,i)=>String(i+1)), d.stats.by_month, "#0f766e");
+  barChart("ch-weekday", I18N[lang].weekday_labels, d.stats.by_weekday, "#d97706");
+  barChart("ch-age", I18N[lang].age_labels, d.stats.age_bands, "#334155");
+  const misc = [["weather",d.stats.by_weather],["light",d.stats.by_light],["road",d.stats.by_road_class],["type",d.stats.by_crash_type]];
+  $("misc-stats").innerHTML = misc.map(([k,arr]) =>
+    `<h3>${t(k)}</h3>` + (arr.length ? arr.map(x=>`${esc(cat(x.name))}: ${x.count}`).join(" · ") : t("no_data"))
+  ).join("");
+  // table
+  $("acc-table").innerHTML =
+    `<tr><th>${t("date")}</th><th>${t("time")}</th><th>${t("county")}</th><th>${t("location")}</th><th>${t("deaths")}</th><th>${t("injured")}</th><th>${t("cause")}</th><th>${t("vehicles")}</th><th>${t("weather")}</th><th>${t("light")}</th><th>${t("road")}</th><th>${t("speed")}</th><th>${t("type")}</th></tr>` +
+    d.table.map(a=>`<tr><td>${a.date}</td><td>${a.time}</td><td>${esc(cat(a.county))}</td><td class="loc">${esc(a.location)}</td><td>${a.deaths}</td><td>${a.injured}</td><td>${esc(cat(a.cause))}</td><td>${esc(a.vehicles.map(cat).join(", "))}</td><td>${esc(cat(a.weather))}</td><td>${esc(cat(a.light))}</td><td>${esc(cat(a.road_class))}</td><td>${esc(a.speed_limit)}</td><td>${esc(cat(a.crash_type))}</td></tr>`).join("");
+}
+
+function renderSources(){
+  const s = sourcesData;
+  $("sources").innerHTML =
+    s.datasets.map(x=>`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(lang==="zh"?x.label_zh:x.label_en)}</a>` +
+      (x.data_gov_tw ? ` (data.gov.tw ${x.data_gov_tw})` : "") +
+      ` · ${x.key_required ? t("key_req") : t("key_free")}</div>`).join("") +
+    `<p><b>${t("license")}:</b> ${esc(lang==="zh"?s.license_zh:s.license_en)}</p>` +
+    `<p><b>${t("privacy")}:</b> ${esc(lang==="zh"?s.privacy_zh:s.privacy_en)}</p>`;
+}
+
+async function tdxQuery(){
+  const id = $("tdx-id").value.trim(), secret = $("tdx-secret").value.trim();
+  if (!id || !secret){ $("tdx-status").textContent = t("tdx_need"); return; }
+  $("tdx-status").textContent = t("tdx_loading");
+  try{
+    const tok = await fetch("https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token", {
+      method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({grant_type:"client_credentials", client_id:id, client_secret:secret})});
+    if (!tok.ok) throw new Error("token HTTP " + tok.status);
+    const {access_token} = await tok.json();
+    const r = await fetch("https://tdx.transportdata.tw/api/basic/v2/Road/Traffic/LiveEvent/Freeway?$top=5&$format=JSON",
+      {headers:{Authorization:"Bearer " + access_token}});
+    if (!r.ok) throw new Error("API HTTP " + r.status);
+    const data = await r.json();
+    $("tdx-out").style.display = "block";
+    $("tdx-out").textContent = JSON.stringify(data, null, 2).slice(0, 6000);
+    $("tdx-status").textContent = t("loaded");
+  }catch(e){
+    $("tdx-status").textContent = t("tdx_fail") + ": " + e.message;
+  }
+}
+
+const SDK = {
+py:`# Python SDK example (stdlib only): query this platform + direct NPA source
+import json, urllib.request, csv, io
+
+BASE = "http://127.0.0.1:8914"
+
+def get_json(url):
+    with urllib.request.urlopen(url, timeout=120) as r:
+        return json.load(r)
+
+# 1) Platform view: A1 crashes, motorcycle topic
+#    (county filter takes the zh-TW county name, URL-quoted)
+view = get_json(f"{BASE}/api/view?key=a1&topic=moto")
+print(view["summary"])                 # crashes / deaths / injured
+print(view["hotspots"][:3])            # risk-ranked grid hotspots
+print(view["stats"]["by_cause"][:5])   # top primary causes
+
+# 2) De-identified CSV download
+csv_text = urllib.request.urlopen(f"{BASE}/api/export.csv?key=a1", timeout=120).read().decode()
+rows = list(csv.DictReader(io.StringIO(csv_text)))
+print(len(rows), rows[0])
+
+# 3) Direct NPA source (data.gov.tw 12818, no key). NOTE: raw party rows
+#    contain personal fields (sex, exact age) - discard them in your app.
+#    This platform already discards them; prefer the platform API.`,
+js:`// JavaScript SDK example (browser or Node 18+ fetch)
+const BASE = "http://127.0.0.1:8914";
+
+// 1) Platform view: A2 month 1, drunk-driving topic, 1 km hotspot grid
+const view = await (await fetch(
+  BASE + "/api/view?key=a2-01&topic=drunk&grid=0.01")).json();
+console.log(view.summary);            // crashes / deaths / injured
+console.log(view.hotspots.slice(0, 3));
+console.log(view.topics.drunk);       // share, peak hour data, top county/cause
+
+// 2) Historical A1 (ROC 110) county statistics
+const hist = await (await fetch(BASE + "/api/view?key=hist-110-a1")).json();
+console.log(hist.stats.by_county);
+
+// 3) TDX needs your own key - browser-direct, never via this server:
+//    POST https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token
+//    then GET https://tdx.transportdata.tw/api/basic/v2/... with Bearer token.`,
+rs:`// Rust SDK example (ureq + serde_json, same stack as this platform)
+// Cargo.toml: ureq = { version = "3", features = ["rustls"] }, serde_json = "1"
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let base = "http://127.0.0.1:8914";
+    // 1) Platform view: A1, pedestrian topic
+    let mut resp = ureq::get(&format!("{base}/api/view?key=a1&topic=pedestrian")).call()?;
+    let view: serde_json::Value = resp.body_mut().read_json()?;
+    println!("summary: {}", view["summary"]);
+    println!("top hotspot: {}", view["hotspots"][0]);
+
+    // 2) Sources catalog (dataset ids, license, privacy notes)
+    let mut resp = ureq::get(&format!("{base}/api/sources")).call()?;
+    let sources: serde_json::Value = resp.body_mut().read_json()?;
+    println!("datasets: {}", sources["datasets"]);
+    Ok(())
+}`};
+function sdkTab(k, btn){
+  for (const x of ["py","js","rs"]) $("sdk-"+x).style.display = x===k ? "block" : "none";
+  btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b===btn));
+}
+$("sdk-py").textContent = SDK.py; $("sdk-js").textContent = SDK.js; $("sdk-rs").textContent = SDK.rs;
+
+(async function init(){
+  try{
+    sourcesData = await (await fetch("/api/sources")).json();
+    histDatasets = sourcesData.historical.map(h=>[h.key, h.label_zh, h.label_en]);
+  }catch(e){ /* sources optional for first paint */ }
+  setLang(lang);
+  load();
+})();
+</script>
+</body>
+</html>

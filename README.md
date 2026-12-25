@@ -111,3 +111,9 @@ Party rows are grouped into crashes by date+time+location. A1 topics measured: m
 ## Sources and license
 
 Source: National Police Agency, Ministry of the Interior, via data.gov.tw: [12818](https://data.gov.tw/dataset/12818), [57023](https://data.gov.tw/dataset/57023), [13139](https://data.gov.tw/dataset/13139), [12197](https://data.gov.tw/dataset/12197); used under the Open Government Data License v1 (OGDL v1) with attribution. Basemaps: (c) OpenStreetMap contributors; NLSC EMAP. TDX: MOTC Transport Data eXchange, bring your own key.
+
+## AI Agent / Skill / MCP
+
+AI Agent 使用說明見 [SKILL.md](SKILL.md)（用途、觸發時機、端點表、curl 範例、限制與安全）；完整 API 說明見 [docs/API.md](docs/API.md)；MCP 調用方式（本 repo 未內建 MCP server，以 HTTP 呼叫或通用 wrapper 映射）見 [mcp/README.md](mcp/README.md)。服務本機位址 `http://127.0.0.1:8914`，呼叫前先 `curl http://127.0.0.1:8914/api/health`。
+
+For AI agents: see [SKILL.md](SKILL.md), [docs/API.md](docs/API.md), and [mcp/README.md](mcp/README.md) (no built-in MCP server; call the local HTTP API at `http://127.0.0.1:8914` or map it with a generic wrapper).

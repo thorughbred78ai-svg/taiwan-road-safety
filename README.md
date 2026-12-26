@@ -1,3 +1,19 @@
+# Taiwan Road Safety — Accident hotspots, ranked
+
+> **Pain point:** Crash data rarely becomes action. This maps A1/A2 accidents and ranks hotspots, with motorcycle, drunk-driving and pedestrian themes.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/taiwan-road-safety && cd taiwan-road-safety && cargo run --release → http://127.0.0.1:8914`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 台灣道安開放平台（taiwan-road-safety）
 
 [繁體中文](#繁體中文) | [English](#english)

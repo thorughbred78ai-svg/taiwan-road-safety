@@ -28,10 +28,10 @@
 
 創作者：HHHuang。授權：MIT（見 LICENSE）。**非官方平台，與內政部警政署及任何機關無隸屬關係；統計結果應經專業判斷後使用，不得作為行政處分、工程改善排序或歸責認定之唯一依據。**
 
-Rust axum 單一服務（綁 `127.0.0.1:8914`，前端內嵌 binary；地圖 Leaflet CDN + OpenStreetMap／國土測繪中心 NLSC 圖磚，需網路），串接警政署交通事故開放資料（免金鑰）：
+Rust axum 單一服務（綁 `127.0.0.1:8914`，前端內嵌 binary；地圖 MapLibre GL JS CDN + OpenStreetMap／國土測繪中心 NLSC 圖磚，需網路），串接警政署交通事故開放資料（免金鑰）：
 
 - **資料集**：即時 A1 類（24 小時內死亡，data.gov.tw 12818 CSV／57023 JSON）、即時 A2 類月別 ZIP（受傷，13139，115 年 1–12 月）、歷史交通事故（12197，102–110 年度 A1/A2 共 21 檔）；TDX 需自備金鑰，瀏覽器直連、不送本伺服器、不落地
-- **事故地圖**：Leaflet，底圖 OSM／NLSC EMAP 切換，依死傷嚴重度優先顯示（上限 3,000 點並標明截斷），點位 popup 含日期、地點、死傷、肇因、車種
+- **事故地圖**：MapLibre GL JS，底圖 OSM／NLSC EMAP 切換，依死傷嚴重度優先顯示（上限 3,000 點並標明截斷），點位 popup 含日期、地點、死傷、肇因、車種
 - **肇事熱點聚類與風險排名**：500 公尺／1 公里網格聚類，風險分數 = 死亡×10 + 受傷×2 + 件數，Top 50 表格 + 地圖熱點圈
 - **專題分析**：機車、酒駕（主要肇因判定）、行人涉入、校園周邊（地點關鍵字判定，限制見下），含件數／死傷／占比／主要縣市／主要肇因／尖峰時段
 - **統計儀表板**：縣市、24 小時時段、月份、星期、車種、主要肇因 Top 15、年齡層（彙總）、天候／光線／道路類別／事故型態；篩選：資料集、縣市、車種、專題、月份、網格
@@ -88,10 +88,10 @@ Rust axum 單一服務（綁 `127.0.0.1:8914`，前端內嵌 binary；地圖 Lea
 
 Creator: HHHuang. License: MIT (see LICENSE). **Unofficial platform, not affiliated with the National Police Agency or any agency; use statistics with professional judgment, never as the sole basis for administrative action, improvement prioritisation, or liability.**
 
-A single Rust axum service (binds `127.0.0.1:8914`, front end embedded; Leaflet CDN map with OpenStreetMap / NLSC tiles, network required) over National Police Agency crash open data (no key):
+A single Rust axum service (binds `127.0.0.1:8914`, front end embedded; MapLibre GL JS CDN map with OpenStreetMap / NLSC tiles, network required) over National Police Agency crash open data (no key):
 
 - **Datasets**: real-time A1 (fatal within 24h; data.gov.tw 12818 CSV / 57023 JSON), real-time A2 monthly ZIP (injury; 13139, ROC 115 months 1-12), historical crashes (12197, ROC 102-110 A1/A2, 21 files); TDX needs your own key, called browser-direct, never sent to this server or stored
-- **Crash map**: Leaflet with OSM / NLSC EMAP basemap switch, severity-first display (cap 3,000 points, truncation noted), popups with date, location, casualties, cause, vehicles
+- **Crash map**: MapLibre GL JS with OSM / NLSC EMAP basemap switch, severity-first display (cap 3,000 points, truncation noted), popups with date, location, casualties, cause, vehicles
 - **Hotspot clustering and risk ranking**: 500 m / 1 km grid clustering, risk score = deaths x10 + injured x2 + crashes, top-50 table plus map circles
 - **Topic analysis**: motorcycle, drunk driving (by primary cause), pedestrian involved, near schools (location keywords, limits below), with counts / casualties / share / top county / top cause / peak hour
 - **Statistics dashboard**: county, 24-hour, month, weekday, vehicle, top-15 causes, age bands (aggregate), weather / light / road class / crash type; filters for dataset, county, vehicle, topic, month, grid
@@ -141,3 +141,8 @@ Source: National Police Agency, Ministry of the Interior, via data.gov.tw: [1281
 AI Agent 使用說明見 [SKILL.md](SKILL.md)（用途、觸發時機、端點表、curl 範例、限制與安全）；完整 API 說明見 [docs/API.md](docs/API.md)；MCP 調用方式（本 repo 未內建 MCP server，以 HTTP 呼叫或通用 wrapper 映射）見 [mcp/README.md](mcp/README.md)。服務本機位址 `http://127.0.0.1:8914`，呼叫前先 `curl http://127.0.0.1:8914/api/health`。
 
 For AI agents: see [SKILL.md](SKILL.md), [docs/API.md](docs/API.md), and [mcp/README.md](mcp/README.md) (no built-in MCP server; call the local HTTP API at `http://127.0.0.1:8914` or map it with a generic wrapper).
+
+## 地圖引擎 / Map engine
+
+- 繁體中文：互動地圖使用 MapLibre GL JS 4.7.1 與 OpenFreeMap 向量圖磚（OpenStreetMap 資料）；NLSC 臺灣通用電子地圖與 WMS 疊圖仍可切換。縮放、拖曳、popup 與搜尋行為維持不變；無資料或無法判讀時不標示安全。
+- English: Interactive maps use MapLibre GL JS 4.7.1 with OpenFreeMap vector tiles (OpenStreetMap data); NLSC e-Map raster and WMS overlays remain switchable. Zoom, pan, popups and search are preserved; missing or cannot-judge data is never shown as safe.

@@ -47,7 +47,7 @@
 curl http://127.0.0.1:8914/api/health
 curl http://127.0.0.1:8914/api/sources
 curl "http://127.0.0.1:8914/api/view?key=a1&topic=all"
-curl "http://127.0.0.1:8914/api/view?key=a2-01&county=桃園市&topic=moto&grid=0.005"
+curl "http://127.0.0.1:8914/api/view?key=a2-01&county=<縣市名稱>&topic=moto&grid=0.005"
 curl "http://127.0.0.1:8914/api/export.csv?key=a1" -o crashes.csv
 ```
 

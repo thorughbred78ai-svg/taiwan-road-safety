@@ -20,7 +20,7 @@
 
 ## 繁體中文
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-road-safety)](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-road-safety)](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
 ![主畫面截圖 Screenshot](docs/screenshot.png)
 
@@ -80,13 +80,13 @@ Rust axum 單一服務（綁 `127.0.0.1:8914`，前端內嵌 binary；地圖 Map
 
 ## English
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-road-safety)](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-road-safety)](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
 ![Screenshot](docs/screenshot.png)
 
 **Quick start:** `git clone https://github.com/thorughbred78ai-svg/taiwan-road-safety.git && cd taiwan-road-safety && cargo run --release`, then open <http://127.0.0.1:8914>. Prebuilt Linux x86_64 binary: [Releases](https://github.com/thorughbred78ai-svg/taiwan-road-safety/releases).
 
-Creator: HHHuang. License: MIT (see LICENSE). **Unofficial platform, not affiliated with the National Police Agency or any agency; use statistics with professional judgment, never as the sole basis for administrative action, improvement prioritisation, or liability.**
+Creator: HHHuang. License: MIT OR Apache-2.0 (see LICENSE). **Unofficial platform, not affiliated with the National Police Agency or any agency; use statistics with professional judgment, never as the sole basis for administrative action, improvement prioritisation, or liability.**
 
 A single Rust axum service (binds `127.0.0.1:8914`, front end embedded; MapLibre GL JS CDN map with OpenStreetMap / NLSC tiles, network required) over National Police Agency crash open data (no key):
 
@@ -168,3 +168,6 @@ By default the server binds `127.0.0.1` on its default port. Set `PORT` to chang
 - 證據：`GET /api/evidence`，未記錄逐筆來源為 cannot_judge，不代表安全。PMTiles：`GET /api/pmtiles` 目前 cannot_judge（writer 已納入、collection 未接線，絕不回空檔）。
 - 離線行為見上方離線小節；主題/六語/AI 卡為本機附加資源，AI 推論需本機 Ollama，雲端升級需操作者自備金鑰（mode 600，勿入 repo）。
 - 截圖缺口：`docs/screenshot.png` 為改版前畫面（未含日夜切換與 AI 卡），待實機重拍，未偽造新圖。
+
+
+Dual-licensed under MIT OR Apache-2.0; see `LICENSE` and `LICENSE-APACHE`. 本專案採 MIT OR Apache-2.0 雙授權。
